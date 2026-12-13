@@ -1,5 +1,5 @@
 /* 피클 한도 위젯 - 설치/오프라인 조건 충족용 서비스워커 */
-var CACHE = 'pickle-quota-v1';
+var CACHE = 'pickle-quota-v2';
 var ASSETS = [
   './',
   './index.html',
@@ -47,7 +47,7 @@ self.addEventListener('fetch', function (event) {
   // 페이지 이동은 네트워크 우선, 실패하면 캐시
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req).then(function (res) {
+      fetch(req, { cache: 'no-cache' }).then(function (res) {
         var copy = res.clone();
         caches.open(CACHE).then(function (cache) { cache.put('./index.html', copy); });
         return res;
