@@ -549,8 +549,8 @@
       <p><span class="live-dot" id="liveDot"></span><span id="subtitle">피클 사무실 v2 · 자동 갱신</span></p>
     </div>
     <div class="seg" role="tablist" aria-label="표시 방식">
-      <button id="modeUsed" type="button" onclick="setMode('used')" role="tab">사용량</button>
-      <button id="modeRem" type="button" onclick="setMode('rem')" role="tab">남은 한도</button>
+      <button id="modeUsed" type="button" role="tab">사용량</button>
+      <button id="modeRem" type="button" role="tab">남은 한도</button>
     </div>
   </div>
 
@@ -608,7 +608,7 @@
     </div>
     <div style="display:flex; gap:8px;">
       <button class="btn-ghost" id="installBtn" type="button" hidden>⬇️ 앱 설치</button>
-      <button class="btn-ghost" id="refreshBtn" type="button" onclick="refresh(true)">🔄 새로고침</button>
+      <button class="btn-ghost" id="refreshBtn" type="button">🔄 새로고침</button>
     </div>
   </div>
 </div>
@@ -912,7 +912,7 @@
       var pctInner = unknown
         ? '?'
         : shown + '<span class="unit">%</span>';
-      var task = m.task || (m.state.working ? '작업명 미기재' : '—');
+      var task = m.task || (m.state.working ? '작업명 미기재' : '작업 없음');
       var updated = m.updatedAt ? relTime(m.updatedAt) : '기록 없음';
       return ''
         + '<div class="card' + (m.name === '세이카' ? ' me' : '') + (unknown ? ' unknown' : '') + '">'
@@ -986,6 +986,11 @@
     $('heroResetAt').textContent = fmtResetAt(nextResetMs());
     $('heroResetCount').textContent = fmtCountdown(nextResetMs());
   }
+
+  /* ---------- events ---------- */
+  $('modeUsed').addEventListener('click', function () { setMode('used'); });
+  $('modeRem').addEventListener('click', function () { setMode('rem'); });
+  $('refreshBtn').addEventListener('click', function () { refresh(true); });
 
   /* ---------- install ---------- */
   var deferredPrompt = null;
