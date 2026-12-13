@@ -1,0 +1,1017 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>🥒 피클 한도 위젯</title>
+<meta name="description" content="피클 6인 비서의 추정 한도와 작업 상태를 한눈에 보는 위젯">
+<meta name="theme-color" content="#0f172a">
+<meta name="color-scheme" content="light dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="피클 한도">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<style>
+  :root {
+    --bg: #f3f4f8;
+    --card: #ffffff;
+    --card-border: rgba(15, 23, 42, 0.06);
+    --text: #0f172a;
+    --muted: #64748b;
+    --subtle: #94a3b8;
+    --track: #e6eaf1;
+    --pill-bg: #eef2f6;
+    --pill-active: #0f172a;
+    --pill-active-text: #ffffff;
+    --input-bg: #f8fafc;
+    --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    --green: #10b981;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --blue: #3b82f6;
+    --hero-bg: linear-gradient(160deg, #101a2c 0%, #0d1420 60%, #101827 100%);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b0e14;
+      --card: #161b26;
+      --card-border: rgba(255, 255, 255, 0.07);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --subtle: #64748b;
+      --track: #262f40;
+      --pill-bg: #1e2533;
+      --pill-active: #f1f5f9;
+      --pill-active-text: #0f172a;
+      --input-bg: #121824;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      --hero-bg: linear-gradient(160deg, #1a2130 0%, #141a26 60%, #171f2e 100%);
+    }
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+    min-height: 100dvh;
+    overscroll-behavior-y: contain;
+  }
+
+  .wrap {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+  }
+
+  /* ---------- header ---------- */
+  .topbar {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .title-group h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+
+  .title-group p {
+    margin: 4px 0 0;
+    font-size: 11.5px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
+  }
+  .live-dot.off { background: var(--subtle); box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.16); }
+
+  .seg {
+    display: inline-flex;
+    background: var(--pill-bg);
+    padding: 3px;
+    border-radius: 11px;
+    flex-shrink: 0;
+  }
+
+  .seg button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 7px 11px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .seg button.active {
+    background: var(--pill-active);
+    color: var(--pill-active-text);
+  }
+
+  /* ---------- hero: 세이카 ---------- */
+  .hero {
+    position: relative;
+    background: var(--hero-bg);
+    color: #f8fafc;
+    border-radius: 26px;
+    padding: 18px 18px 16px;
+    box-shadow: 0 14px 34px rgba(8, 13, 24, 0.24);
+    overflow: hidden;
+  }
+
+  .hero::after {
+    content: "";
+    position: absolute;
+    width: 240px;
+    height: 240px;
+    right: -90px;
+    top: -110px;
+    background: radial-gradient(circle, rgba(16, 185, 129, 0.35) 0%, rgba(16, 185, 129, 0) 70%);
+    pointer-events: none;
+  }
+
+  .hero-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero-eyebrow {
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(226, 232, 240, 0.6);
+    font-weight: 700;
+  }
+
+  .hero-name {
+    margin-top: 3px;
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .state-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.16);
+    color: #e2e8f0;
+    white-space: nowrap;
+  }
+
+  .state-pill.working {
+    background: rgba(59, 130, 246, 0.2);
+    color: #bfdbfe;
+  }
+
+  .state-pill .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #94a3b8;
+  }
+  .state-pill.working .dot {
+    background: #60a5fa;
+    animation: pulse 1.8s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.86); }
+  }
+
+  .hero-body {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 14px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero-ring {
+    position: relative;
+    width: 132px;
+    height: 132px;
+    flex-shrink: 0;
+  }
+
+  .hero-ring svg {
+    width: 132px;
+    height: 132px;
+    transform: rotate(-90deg);
+  }
+
+  .hero-ring .ring-track { stroke: rgba(255, 255, 255, 0.13); }
+  .hero-ring .ring-fill { transition: stroke-dashoffset 0.5s ease, stroke 0.3s ease; }
+
+  .hero-ring-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+  }
+
+  .hero-pct {
+    font-family: 'JetBrains Mono', 'SFMono-Regular', ui-monospace, monospace;
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hero-pct .unit { font-size: 16px; font-weight: 700; margin-left: 1px; opacity: 0.7; }
+  .hero-pct-label { font-size: 11px; color: rgba(203, 213, 225, 0.75); font-weight: 600; }
+
+  .hero-info { min-width: 0; flex: 1; }
+
+  .hero-task {
+    font-size: 13px;
+    line-height: 1.45;
+    color: #e2e8f0;
+    font-weight: 600;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-word;
+    min-height: 19px;
+  }
+
+  .hero-task.idle { color: rgba(203, 213, 225, 0.55); font-weight: 500; }
+
+  .hero-meta {
+    margin-top: 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 11.5px;
+    color: rgba(203, 213, 225, 0.72);
+  }
+
+  .hero-meta-row { display: flex; align-items: center; gap: 6px; }
+  .hero-meta-row b {
+    color: #f1f5f9;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hero-foot {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11.5px;
+    color: rgba(203, 213, 225, 0.65);
+    position: relative;
+    z-index: 1;
+  }
+
+  .reset-count {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    color: #a7f3d0;
+  }
+
+  /* ---------- team section ---------- */
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 20px 4px 10px;
+  }
+
+  .section-head h2 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .section-head span { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px;
+  }
+
+  @media (min-width: 700px) {
+    .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
+    .wrap { padding-left: 22px; padding-right: 22px; }
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 22px;
+    padding: 14px 12px 13px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    position: relative;
+    transition: transform 0.12s ease;
+  }
+
+  .card.me { border-color: rgba(16, 185, 129, 0.35); }
+
+  .card-badge {
+    position: absolute;
+    top: 9px;
+    right: 10px;
+    font-size: 9.5px;
+    font-weight: 700;
+    color: var(--muted);
+    background: var(--pill-bg);
+    padding: 2px 7px;
+    border-radius: 999px;
+    letter-spacing: -0.01em;
+  }
+
+  .card.me .card-badge { color: #047857; background: rgba(16, 185, 129, 0.14); }
+
+  .mini-ring {
+    position: relative;
+    width: 84px;
+    height: 84px;
+    margin: 10px 0 8px;
+  }
+
+  .mini-ring svg { width: 84px; height: 84px; transform: rotate(-90deg); }
+  .mini-ring .ring-track { stroke: var(--track); }
+  .mini-ring .ring-fill { transition: stroke-dashoffset 0.45s ease, stroke 0.3s ease; }
+
+  .mini-pct {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', 'SFMono-Regular', ui-monospace, monospace;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mini-pct .unit { font-size: 11px; margin-left: 1px; opacity: 0.6; }
+
+  .team-name {
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 4px;
+  }
+
+  .team-state {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--muted);
+    background: var(--pill-bg);
+    border-radius: 999px;
+    padding: 3px 8px;
+    margin-bottom: 6px;
+  }
+
+  .team-state.working { color: #1d4ed8; background: rgba(59, 130, 246, 0.14); }
+
+  @media (prefers-color-scheme: dark) {
+    .team-state.working { color: #93c5fd; background: rgba(59, 130, 246, 0.2); }
+    .card.me .card-badge { color: #6ee7b7; }
+  }
+
+  .team-task {
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--muted);
+    width: 100%;
+    min-height: 30px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-word;
+  }
+
+  .team-task.empty { color: var(--subtle); }
+
+  .team-updated {
+    margin-top: 7px;
+    font-size: 10px;
+    color: var(--subtle);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .unknown .mini-pct { color: var(--subtle); font-size: 18px; }
+
+  /* ---------- footer ---------- */
+  .footer-bar {
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 11.5px;
+    color: var(--muted);
+    padding: 0 4px;
+    flex-wrap: wrap;
+  }
+
+  .footer-status { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .footer-status .txt { font-variant-numeric: tabular-nums; }
+
+  .btn-ghost {
+    border: 1px solid var(--card-border);
+    background: var(--card);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 8px 13px;
+    border-radius: 11px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    box-shadow: var(--shadow);
+  }
+
+  .btn-ghost:active { transform: scale(0.97); }
+  .btn-ghost[hidden] { display: none; }
+
+  .spin { display: inline-block; animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .banner {
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    font-size: 11.5px;
+    line-height: 1.5;
+    background: rgba(245, 158, 11, 0.12);
+    color: #92400e;
+    border: 1px solid rgba(245, 158, 11, 0.25);
+  }
+
+  .banner[hidden] { display: none; }
+
+  @media (prefers-color-scheme: dark) {
+    .banner { color: #fcd34d; }
+  }
+
+  .skeleton {
+    background: linear-gradient(100deg, var(--pill-bg) 30%, var(--input-bg) 50%, var(--pill-bg) 70%);
+    background-size: 220% 100%;
+    animation: shimmer 1.2s linear infinite;
+    border-radius: 8px;
+    color: transparent;
+  }
+
+  @keyframes shimmer { to { background-position: -220% 0; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="title-group">
+      <h1>🥒 피클 한도 위젯</h1>
+      <p><span class="live-dot" id="liveDot"></span><span id="subtitle">피클 사무실 v2 · 자동 갱신</span></p>
+    </div>
+    <div class="seg" role="tablist" aria-label="표시 방식">
+      <button id="modeUsed" type="button" onclick="setMode('used')" role="tab">사용량</button>
+      <button id="modeRem" type="button" onclick="setMode('rem')" role="tab">남은 한도</button>
+    </div>
+  </div>
+
+  <div class="banner" id="banner" hidden></div>
+
+  <section class="hero" id="hero" aria-live="polite">
+    <div class="hero-head">
+      <div>
+        <div class="hero-eyebrow">대표님 전담 비서</div>
+        <div class="hero-name">🥒 피클 · 세이카</div>
+      </div>
+      <span class="state-pill" id="heroState"><span class="dot"></span><span id="heroStateText">확인 중</span></span>
+    </div>
+
+    <div class="hero-body">
+      <div class="hero-ring">
+        <svg viewBox="0 0 132 132" aria-hidden="true">
+          <circle class="ring-track" cx="66" cy="66" r="56" fill="none" stroke-width="12"></circle>
+          <circle class="ring-fill" id="heroRingFill" cx="66" cy="66" r="56" fill="none"
+            stroke-width="12" stroke-linecap="round" stroke-dasharray="351.86" stroke-dashoffset="351.86"></circle>
+        </svg>
+        <div class="hero-ring-text">
+          <span class="hero-pct" id="heroPct">—</span>
+          <span class="hero-pct-label" id="heroPctLabel">남은 한도</span>
+        </div>
+      </div>
+
+      <div class="hero-info">
+        <div class="hero-task idle" id="heroTask">사무실 상태를 불러오는 중…</div>
+        <div class="hero-meta">
+          <div class="hero-meta-row"><span>🕘</span><span>마지막 갱신 <b id="heroUpdated">—</b></span></div>
+          <div class="hero-meta-row"><span>🔋</span><span>한도 보고 <b id="heroBattery">—</b></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-foot">
+      <span>🔄 다음 리셋 <span id="heroResetAt">—</span></span>
+      <span class="reset-count" id="heroResetCount">—</span>
+    </div>
+  </section>
+
+  <div class="section-head">
+    <h2>피클 6인 비서</h2>
+    <span id="teamSummary">—</span>
+  </div>
+
+  <div class="grid" id="grid" aria-live="polite"></div>
+
+  <div class="footer-bar">
+    <div class="footer-status">
+      <span class="live-dot off" id="footDot"></span>
+      <span class="txt" id="syncStatus">피클 사무실 연결 중…</span>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn-ghost" id="installBtn" type="button" hidden>⬇️ 앱 설치</button>
+      <button class="btn-ghost" id="refreshBtn" type="button" onclick="refresh(true)">🔄 새로고침</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var RTDB_URL = 'https://pickle-office-v2-default-rtdb.asia-southeast1.firebasedatabase.app'
+    + '/rooms/ov2rjq4ii9ml2m6athaxe89g/%ED%94%BC%ED%81%B4.json';
+  var TEAM_ORDER = ['세이카', '제리', '아이카', '클로이', '페이카', '레이카'];
+  var REFRESH_MS = 60000;
+  var CIRC = 2 * Math.PI * 56;   // hero ring r=56
+  var MINI_CIRC = 2 * Math.PI * 34; // card ring r=34
+
+  var state = {
+    team: [],
+    fetchedAt: null,
+    ok: false,
+    error: '',
+    loading: false
+  };
+
+  var mode = localStorage.getItem('pickle_widget_mode') === 'used' ? 'used' : 'rem';
+  var CACHE_KEY = 'pickle_widget_cache_v1';
+
+  /* ---------- helpers ---------- */
+  function $(id) { return document.getElementById(id); }
+
+  function parseBattery(v) {
+    if (v === null || v === undefined) return null;
+    var s = String(v).trim();
+    if (s === '' || s === '?' || s === '-') return null;
+    var n = Number(s.replace(/[^0-9.\-]/g, ''));
+    if (!isFinite(n)) return null;
+    return Math.max(0, Math.min(100, Math.round(n)));
+  }
+
+  function parseTime(v) {
+    if (v === null || v === undefined || v === '') return null;
+    if (typeof v === 'number' && isFinite(v)) return v < 1e12 ? v * 1000 : v;
+    if (typeof v === 'string' && /^\d+$/.test(v)) {
+      var n = Number(v);
+      return n < 1e12 ? n * 1000 : n;
+    }
+    var t = new Date(v).getTime();
+    return isNaN(t) ? null : t;
+  }
+
+  function normState(raw) {
+    var s = (raw === null || raw === undefined) ? '' : String(raw).trim();
+    if (!s) return { text: '쉬는 중', working: false };
+    if (/일하는|작업|진행/.test(s)) return { text: '일하는 중', working: true };
+    if (/쉬는|대기|휴식|idle/i.test(s)) return { text: '쉬는 중', working: false };
+    return { text: s, working: false };
+  }
+
+  function isWorkingState(raw) {
+    var s = (raw === null || raw === undefined) ? '' : String(raw).trim();
+    return /일하는|작업|진행/.test(s);
+  }
+
+  function relTime(ts) {
+    if (!ts) return '—';
+    var diff = Date.now() - ts;
+    if (diff < 0) diff = 0;
+    var m = Math.floor(diff / 60000);
+    if (m < 1) return '방금 전';
+    if (m < 60) return m + '분 전';
+    var h = Math.floor(m / 60);
+    if (h < 24) return h + '시간 전';
+    var d = Math.floor(h / 24);
+    return d + '일 전';
+  }
+
+  function clockTime(ts) {
+    if (!ts) return '—';
+    var d = new Date(ts);
+    var p = function (n) { return n < 10 ? '0' + n : '' + n; };
+    return p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function kstParts(ms) {
+    var d = new Date(ms + 9 * 3600 * 1000); // KST wall clock in UTC fields
+    return {
+      y: d.getUTCFullYear(), mo: d.getUTCMonth(), d: d.getUTCDate(),
+      h: d.getUTCHours(), mi: d.getUTCMinutes()
+    };
+  }
+
+  // 피클 한도는 매일 04:00 KST 리셋
+  function nextResetMs() {
+    var now = Date.now();
+    var k = kstParts(now);
+    var todayReset = Date.UTC(k.y, k.mo, k.d, 4, 0, 0) - 9 * 3600 * 1000;
+    return now >= todayReset ? todayReset + 86400000 : todayReset;
+  }
+
+  function fmtResetAt(ms) {
+    var k = kstParts(ms);
+    var p = function (n) { return n < 10 ? '0' + n : '' + n; };
+    return (k.mo + 1) + '/' + k.d + ' ' + p(k.h) + ':' + p(k.mi);
+  }
+
+  function fmtCountdown(ms) {
+    var diff = ms - Date.now();
+    if (diff <= 0) return '리셋됨';
+    var min = Math.floor(diff / 60000);
+    var h = Math.floor(min / 60);
+    var m = min % 60;
+    if (h > 0) return h + '시간 ' + m + '분 후';
+    return m + '분 후';
+  }
+
+  function ringColorForRem(rem) {
+    if (rem === null) return 'var(--subtle)';
+    if (rem < 20) return 'var(--red)';
+    if (rem < 50) return 'var(--amber)';
+    return 'var(--green)';
+  }
+
+  function shownPct(rem) {
+    if (rem === null) return null;
+    return mode === 'used' ? 100 - rem : rem;
+  }
+
+  function pctLabel() { return mode === 'used' ? '사용량' : '남은 한도'; }
+
+  /* ---------- data ---------- */
+  function normalizeTeam(raw) {
+    var out = [];
+    for (var i = 0; i < TEAM_ORDER.length; i++) {
+      var name = TEAM_ORDER[i];
+      var info = raw && raw[name];
+      var obj = (info && typeof info === 'object') ? info : {};
+      var rem = parseBattery(obj.battery);
+      var task = obj.task ? String(obj.task).trim() : '';
+      out.push({
+        name: name,
+        rem: rem,
+        used: rem === null ? null : 100 - rem,
+        stateRaw: obj.state ? String(obj.state) : '',
+        state: normState(obj.state),
+        task: task,
+        updatedAt: parseTime(obj.updatedAt) || parseTime(obj.wts) || parseTime(obj.ts),
+        present: !!(info && typeof info === 'object')
+      });
+    }
+    return out;
+  }
+
+  function loadCache() {
+    try {
+      var raw = localStorage.getItem(CACHE_KEY);
+      if (!raw) return;
+      var c = JSON.parse(raw);
+      if (!c || !Array.isArray(c.team) || !c.team.length) return;
+      state.team = c.team;
+      state.fetchedAt = c.fetchedAt || null;
+      state.ok = false;
+      render();
+    } catch (e) {}
+  }
+
+  function saveCache() {
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ team: state.team, fetchedAt: state.fetchedAt }));
+    } catch (e) {}
+  }
+
+  function refresh(manual) {
+    if (state.loading) return;
+    state.loading = true;
+    var btn = $('refreshBtn');
+    if (manual && btn) btn.innerHTML = '<span class="spin">🔄</span> 확인 중';
+    if (!$('syncStatus').textContent || manual) $('syncStatus').textContent = '피클 사무실 연결 중…';
+
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 12000);
+
+    fetch(RTDB_URL, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (json) {
+        var team = normalizeTeam(json);
+        var any = team.some(function (m) { return m.present; });
+        if (!any) throw new Error('empty');
+        state.team = team;
+        state.fetchedAt = Date.now();
+        state.ok = true;
+        state.error = '';
+        saveCache();
+        render();
+      })
+      .catch(function (err) {
+        state.ok = false;
+        state.error = (err && err.name === 'AbortError') ? '시간 초과' : ((err && err.message) || '연결 실패');
+        render();
+      })
+      .then(function () {
+        clearTimeout(timer);
+        state.loading = false;
+        if (btn) btn.innerHTML = '🔄 새로고침';
+      });
+  }
+
+  /* ---------- render ---------- */
+  function setMode(m) {
+    mode = (m === 'used') ? 'used' : 'rem';
+    localStorage.setItem('pickle_widget_mode', mode);
+    render();
+  }
+
+  function ringMarkup(circ, rem, extraClass) {
+    var shift = shownPct(rem);
+    var frac = shift === null ? 0 : Math.max(0, Math.min(100, shift)) / 100;
+    var offset = circ * (1 - frac);
+    var color = ringColorForRem(rem);
+    return { offset: offset, color: color };
+  }
+
+  function pctText(rem) {
+    var v = shownPct(rem);
+    if (v === null) return '<span class="hero-pct">—</span>';
+    return '<span class="' + 'hero-pct' + '">' + v + '<span class="unit">%</span></span>';
+  }
+
+  function renderHero() {
+    var seika = null;
+    for (var i = 0; i < state.team.length; i++) {
+      if (state.team[i].name === '세이카') { seika = state.team[i]; break; }
+    }
+    var rem = seika ? seika.rem : null;
+    var r = ringMarkup(CIRC, rem);
+    var fill = $('heroRingFill');
+    fill.setAttribute('stroke-dasharray', CIRC.toFixed(2));
+    fill.setAttribute('stroke-dashoffset', r.offset.toFixed(2));
+    fill.setAttribute('stroke', r.color);
+
+    var pctEl = $('heroPct');
+    if (rem === null) {
+      pctEl.innerHTML = '—';
+    } else {
+      pctEl.innerHTML = shownPct(rem) + '<span class="unit">%</span>';
+    }
+    $('heroPctLabel').textContent = pctLabel();
+
+    var stateEl = $('heroState');
+    var stTxt = $('heroStateText');
+    if (!seika || !seika.present) {
+      stateEl.className = 'state-pill';
+      stTxt.textContent = '연결 대기';
+    } else {
+      stateEl.className = 'state-pill' + (seika.state.working ? ' working' : '');
+      stTxt.textContent = seika.state.text;
+    }
+
+    var taskEl = $('heroTask');
+    if (seika && seika.task) {
+      taskEl.textContent = seika.task;
+      taskEl.className = 'hero-task';
+    } else if (seika && seika.present) {
+      taskEl.textContent = seika.state.working ? '작업명 미기재' : '쉬는 중이에요';
+      taskEl.className = 'hero-task idle';
+    } else {
+      taskEl.textContent = '사무실 상태를 불러오는 중…';
+      taskEl.className = 'hero-task idle';
+    }
+
+    $('heroUpdated').textContent = seika && seika.updatedAt ? relTime(seika.updatedAt) : '—';
+    $('heroBattery').textContent = rem === null ? '미보고 (?)' : rem + '%';
+  }
+
+  function renderGrid() {
+    var grid = $('grid');
+    if (!state.team.length) {
+      var sk = '';
+      for (var i = 0; i < 6; i++) {
+        sk += '<div class="card"><div class="mini-ring skeleton"></div>'
+          + '<div class="team-name skeleton" style="width:52px">&nbsp;</div>'
+          + '<div class="team-task skeleton" style="height:30px;width:100%"></div></div>';
+      }
+      grid.innerHTML = sk;
+      $('teamSummary').textContent = '불러오는 중';
+      return;
+    }
+
+    var working = 0;
+    var html = state.team.map(function (m) {
+      if (m.state.working) working++;
+      var r = ringMarkup(MINI_CIRC, m.rem);
+      var shown = shownPct(m.rem);
+      var unknown = shown === null;
+      var pctInner = unknown
+        ? '?'
+        : shown + '<span class="unit">%</span>';
+      var task = m.task || (m.state.working ? '작업명 미기재' : '—');
+      var updated = m.updatedAt ? relTime(m.updatedAt) : '기록 없음';
+      return ''
+        + '<div class="card' + (m.name === '세이카' ? ' me' : '') + (unknown ? ' unknown' : '') + '">'
+        +   (m.name === '세이카' ? '<span class="card-badge">전담</span>' : '')
+        +   '<div class="mini-ring">'
+        +     '<svg viewBox="0 0 84 84" aria-hidden="true">'
+        +       '<circle class="ring-track" cx="42" cy="42" r="34" fill="none" stroke-width="9"></circle>'
+        +       '<circle class="ring-fill" cx="42" cy="42" r="34" fill="none" stroke-width="9"'
+        +         ' stroke-linecap="round" stroke="' + r.color + '"'
+        +         ' stroke-dasharray="' + MINI_CIRC.toFixed(2) + '"'
+        +         ' stroke-dashoffset="' + r.offset.toFixed(2) + '"></circle>'
+        +     '</svg>'
+        +     '<div class="mini-pct">' + pctInner + '</div>'
+        +   '</div>'
+        +   '<div class="team-name">' + m.name + '</div>'
+        +   '<div class="team-state' + (m.state.working ? ' working' : '') + '">' + m.state.text + '</div>'
+        +   '<div class="team-task' + (m.task ? '' : ' empty') + '">' + escapeHtml(task) + '</div>'
+        +   '<div class="team-updated">🕘 ' + updated + '</div>'
+        + '</div>';
+    }).join('');
+
+    grid.innerHTML = html;
+    $('teamSummary').textContent = (working > 0 ? '일하는 중 ' + working + '/6' : '전원 쉬는 중')
+      + ' · ' + pctLabel();
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function render() {
+    $('modeUsed').classList.toggle('active', mode === 'used');
+    $('modeRem').classList.toggle('active', mode === 'rem');
+    $('modeUsed').setAttribute('aria-selected', mode === 'used' ? 'true' : 'false');
+    $('modeRem').setAttribute('aria-selected', mode === 'rem' ? 'true' : 'false');
+
+    renderHero();
+    renderGrid();
+
+    var banner = $('banner');
+    if (!state.ok && state.fetchedAt) {
+      banner.hidden = false;
+      banner.textContent = '사무실 응답이 없어 ' + clockTime(state.fetchedAt)
+        + '에 받은 값을 보여 주고 있어요. (' + (state.error || '연결 실패') + ')';
+    } else if (!state.ok && !state.fetchedAt && state.error) {
+      banner.hidden = false;
+      banner.textContent = '사무실에 연결하지 못했어요. (' + state.error + ') 잠시 후 새로고침을 눌러 주세요.';
+    } else {
+      banner.hidden = true;
+    }
+
+    $('liveDot').className = 'live-dot' + (state.ok ? '' : ' off');
+    $('footDot').className = 'live-dot' + (state.ok ? '' : ' off');
+    var status;
+    if (state.ok && state.fetchedAt) {
+      status = '동기화됨 · ' + clockTime(state.fetchedAt);
+    } else if (state.fetchedAt) {
+      status = '오프라인 · ' + clockTime(state.fetchedAt) + ' 값';
+    } else if (state.error) {
+      status = '연결 실패';
+    } else {
+      status = '피클 사무실 연결 중…';
+    }
+    $('syncStatus').textContent = status;
+
+    $('heroResetAt').textContent = fmtResetAt(nextResetMs());
+    $('heroResetCount').textContent = fmtCountdown(nextResetMs());
+  }
+
+  /* ---------- install ---------- */
+  var deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    var b = $('installBtn');
+    if (b) b.hidden = false;
+  });
+
+  $('installBtn').addEventListener('click', function () {
+    var b = $('installBtn');
+    if (!deferredPrompt) { b.hidden = true; return; }
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(function () {
+      deferredPrompt = null;
+      b.hidden = true;
+    });
+  });
+
+  window.addEventListener('appinstalled', function () {
+    $('installBtn').hidden = true;
+    deferredPrompt = null;
+  });
+
+  /* ---------- service worker ---------- */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+    });
+  }
+
+  /* ---------- lifecycle ---------- */
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') refresh(false);
+  });
+  window.addEventListener('focus', function () { refresh(false); });
+  window.addEventListener('online', function () { refresh(false); });
+
+  setInterval(function () {
+    if (document.visibilityState === 'visible') refresh(false);
+    else render(); // keep relative times honest while hidden
+  }, REFRESH_MS);
+
+  // countdown ticks every 30s
+  setInterval(function () {
+    if (document.visibilityState !== 'visible') return;
+    $('heroResetCount').textContent = fmtCountdown(nextResetMs());
+    $('heroResetAt').textContent = fmtResetAt(nextResetMs());
+    if (state.ok) {
+      var seika = null;
+      for (var i = 0; i < state.team.length; i++) {
+        if (state.team[i].name === '세이카') { seika = state.team[i]; break; }
+      }
+      if (seika && seika.updatedAt) $('heroUpdated').textContent = relTime(seika.updatedAt);
+    }
+  }, 30000);
+
+  /* ---------- boot ---------- */
+  loadCache();
+  render();
+  refresh(false);
+})();
+</script>
+</body>
+</html>
